@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#991b1b">
+  <title>NetCaltor—Network Calculator</title>
+  <link rel="stylesheet" href="style.css">
+  <script>try{var t=localStorage.getItem("netcalc-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">NC</div>
+      <div><strong>NetCaltor</strong><small>NETWORK TOOLKIT</small></div>
+    </div>
+    <div class="side-label">MENU UTAMA</div>
+    <nav class="nav">
+      <button class="nav-link active" data-target="dashboard"><span>▦</span> Dashboard</button>
+      <button class="nav-link group-toggle" id="calcToggle" aria-expanded="false" aria-controls="calcMenu"><span>▣</span> Kalkulator Jaringan <i class="caret">›</i></button>
+      <div class="submenu" id="calcMenu">
+        <button class="nav-link sub" data-target="subnet"><span>⌘</span> IP &amp; Subnetting</button>
+        <button class="nav-link sub" data-target="prefix"><span>▤</span> Tabel Prefix</button>
+        <button class="nav-link sub" data-target="binary"><span>01</span> Biner, Desimal &amp; Dll</button>
+        <button class="nav-link sub" data-target="vlsm"><span>◫</span> VLSM</button>
+        <button class="nav-link sub" data-target="bandwidth"><span>↗</span> Bandwidth</button>
+        <button class="nav-link sub" data-target="cable"><span>⌁</span> Kabel Jaringan</button>
+        <button class="nav-link sub" data-target="ipinfo"><span>◎</span> Informasi IP</button>
+        <button class="nav-link sub" data-target="convert"><span>⇄</span> Konversi Satuan</button>
+      </div>
+      <button class="nav-link" data-target="informasi"><span>ⓘ</span> Informasi</button>
+      <button class="nav-link" data-target="tes"><span>✎</span> Tes</button>
+      <button class="nav-link" data-target="komentar"><span>✉</span> Komentar</button>
+    </nav>
+    <button class="sidebar-bottom nav-link" data-target="settings">
+      <span class="status-dot"></span><strong>Pengaturan</strong><span class="gear" aria-hidden="true">⚙</span>
+    </button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-toggle" id="menuToggle" aria-label="Buka menu">☰</button>
+      <div class="crumb">Network Tools <span>/</span> <b id="pageName">Dashboard</b></div>
+      <div class="top-right"><span class="online-dot"></span> Offline-ready</div>
+    </header>
+
+    <section class="page active" id="dashboard">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">NETWORK CALCULATOR TOOLKIT</div>
+          <h1>Hitung jaringan.<br><em>Lebih cepat & tepat.</em></h1>
+          <p>Kumpulan alat bantu perhitungan jaringan komputer dalam satu tempat. Praktis untuk belajar TKJ dan kebutuhan administrasi jaringan.</p>
+          <button class="btn btn-light" data-open="subnet">Mulai menghitung <span>→</span></button>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="chip"><span>IP</span><b>192.168.1.0</b><small>NETWORK READY</small></div>
+          <div class="node node-a">01</div><div class="node node-b">10</div><div class="node node-c">↗</div>
+        </div>
+      </div>
+
+      <div class="section-heading">
+        <div><div class="eyebrow red">PILIH ALAT</div><h2>Kalkulator jaringan</h2><p>Akses perhitungan yang sering digunakan.</p></div>
+      </div>
+      <div class="tool-grid">
+        <button class="tool-card" data-open="subnet"><span class="tool-icon">⌘</span><b>IP & Subnetting</b><small>Network, broadcast, host, dan subnet mask</small><span class="card-arrow">→</span></button>
+        <button class="tool-card" data-open="prefix"><span class="tool-icon">▤</span><b>Tabel Prefix</b><small>Referensi prefix dari /0 sampai /32</small><span class="card-arrow">→</span></button>
+        <button class="tool-card" data-open="binary"><span class="tool-icon">01</span><b>Biner, Desimal & dll</b><small>Konversi angka dan alamat IP</small><span class="card-arrow">→</span></button>
+        <button class="tool-card" data-open="vlsm"><span class="tool-icon">◫</span><b>VLSM</b><small>Pembagian jaringan berdasarkan kebutuhan host</small><span class="card-arrow">→</span></button>
+        <button class="tool-card" data-open="bandwidth"><span class="tool-icon">↗</span><b>Bandwidth</b><small>Estimasi waktu transfer data</small><span class="card-arrow">→</span></button>
+        <button class="tool-card" data-open="cable"><span class="tool-icon">⌁</span><b>Kabel Jaringan</b><small>Estimasi panjang kabel dan cadangan</small><span class="card-arrow">→</span></button>
+      </div>
+      <div class="notice"><b>Catatan:</b> Hasil kalkulator merupakan alat bantu belajar dan perencanaan. Periksa kembali konfigurasi sebelum diterapkan pada jaringan produksi.</div>
+    </section>
+
+    <section class="page" id="subnet">
+      <div class="page-title"><div class="eyebrow red">IP ADDRESSING</div><h1>Kalkulator IP & Subnetting</h1><p>Hitung informasi subnet IPv4 dan IPv6 secara otomatis.</p></div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>Masukkan alamat jaringan</h2><p>Gunakan alamat IPv4/IPv6 dan prefix CIDR.</p></div><span class="panel-tag">IPv4/IPv6</span></div>
+        <div class="form-grid">
+          <div class="field"><label for="subIp">Alamat IP</label><input id="subIp" value="192.168.1.10" placeholder="Contoh: 192.168.1.10 atau 2001:db8::1"></div>
+          <div class="field"><label for="subPrefix">Prefix CIDR</label><div class="input-suffix"><span>/</span><input id="subPrefix" type="number" min="0" max="128" value="24"></div></div>
+        </div>
+        <button class="btn btn-primary" id="calcSubnet">Hitung subnet <span>→</span></button>
+        <div id="subError" class="error-msg"></div>
+        <div id="subResults" class="result-grid"></div>
+      </div>
+    </section>
+
+    <section class="page" id="prefix">
+      <div class="page-title"><div class="eyebrow red">QUICK REFERENCE</div><h1>Tabel Prefix CIDR</h1><p>Referensi subnet mask, jumlah alamat, dan host yang dapat digunakan.</p></div>
+      <div class="panel">
+        <div class="table-toolbar"><div class="searchbox">⌕ <input id="prefixSearch" placeholder="Cari prefix atau subnet mask..."></div><span class="panel-tag">/0 — /32</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Prefix</th><th>Subnet Mask</th><th>Total IP</th><th>Usable Host</th></tr></thead><tbody id="prefixBody"></tbody></table></div>
+        <p class="table-note">Catatan: /31 biasa digunakan untuk koneksi point-to-point; /32 menunjukkan satu alamat host.</p>
+      </div>
+    </section>
+
+    <section class="page" id="binary">
+      <div class="page-title"><div class="eyebrow red">NUMBER SYSTEM</div><h1>Biner, Desimal &amp; dll</h1><p>Klik tulisan di atas kotak untuk memilih sistem bilangan, lalu ketik angkanya.</p></div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>Konversi sistem bilangan</h2><p>Ketik di salah satu kotak, kotak lainnya terisi otomatis. Maksimal 128 bit.</p></div><span class="panel-tag">BASIS 2 – 36</span></div>
+        <div class="form-grid">
+          <div class="field"><select class="base-select" id="baseA" aria-label="Sistem bilangan kotak pertama"><option value="10" selected>Desimal</option><option value="2">Biner</option><option value="8">Oktal</option><option value="16">Heksadesimal</option><option value="36">Basis 36</option></select><input id="valA" value="192" autocomplete="off" placeholder="Contoh: 192"></div>
+          <div class="field"><select class="base-select" id="baseB" aria-label="Sistem bilangan kotak kedua"><option value="10">Desimal</option><option value="2" selected>Biner</option><option value="8">Oktal</option><option value="16">Heksadesimal</option><option value="36">Basis 36</option></select><input id="valB" autocomplete="off" placeholder="Hasil konversi"></div>
+        </div>
+        <div id="binError" class="error-msg"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>Konversi alamat IPv4/IPv6 ke <select class="base-select" id="ipBase" aria-label="Format hasil"><option value="bin">Biner</option><option value="oct">Oktal</option><option value="hex">Heksadesimal</option><option value="dec">Desimal (satu bilangan)</option></select></h2><p>Klik tulisan pada judul untuk memilih format hasil.</p></div></div>
+        <div class="inline-form"><input id="ipBinaryInput" value="192.168.1.1" placeholder="192.168.1.1 atau 2001:db8::1" autocomplete="off"></div>
+        <div class="output-box wrap-output" id="ipBinaryOutput"></div>
+      </div>
+    </section>
+
+    <section class="page" id="vlsm">
+      <div class="page-title"><div class="eyebrow red">SUBNET DESIGN</div><h1>Kalkulator VLSM</h1><p>Alokasikan subnet berdasarkan kebutuhan jumlah host.</p></div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>Jaringan utama</h2><p>Masukkan network address dan prefix induk.</p></div><span class="panel-tag">VLSM</span></div>
+        <div class="form-grid">
+          <div class="field"><label for="vlsmNetwork">Network utama</label><input id="vlsmNetwork" value="192.168.10.0"></div>
+          <div class="field"><label for="vlsmPrefix">Prefix utama</label><div class="input-suffix"><span>/</span><input id="vlsmPrefix" type="number" min="0" max="32" value="24"></div></div>
+        </div>
+        <div class="field"><label for="vlsmHosts">Kebutuhan host (pisahkan dengan koma)</label><input id="vlsmHosts" value="100, 50, 20, 10, 2" placeholder="Contoh: 100, 50, 20"></div>
+        <button class="btn btn-primary" id="calcVlsm">Buat alokasi VLSM <span>→</span></button>
+        <div id="vlsmError" class="error-msg"></div>
+        <div class="table-wrap" id="vlsmTable"></div>
+      </div>
+    </section>
+
+    <section class="page" id="bandwidth">
+      <div class="page-title"><div class="eyebrow red">DATA TRANSFER</div><h1>Kalkulator Bandwidth</h1><p>Perkirakan waktu transfer berdasarkan ukuran file dan kecepatan internet.</p></div>
+      <div class="panel">
+        <div class="form-grid">
+          <div class="field"><label for="fileSize">Ukuran file</label><input id="fileSize" type="number" min="0" step="any" value="1"></div>
+          <div class="field"><label for="fileUnit">Satuan file</label><select id="fileUnit"><option value="MB">MB</option><option value="GB">GB</option><option value="KB">KB</option></select></div>
+          <div class="field"><label for="netSpeed">Kecepatan koneksi</label><input id="netSpeed" type="number" min="0" step="any" value="10"></div>
+          <div class="field"><label for="speedUnit">Satuan kecepatan</label><select id="speedUnit"><option value="Mbps">Mbps</option><option value="Kbps">Kbps</option><option value="Gbps">Gbps</option></select></div>
+        </div>
+        <button class="btn btn-primary" id="calcBandwidth">Hitung waktu transfer</button>
+        <div id="bandwidthResult" class="highlight-result">Masukkan ukuran file dan kecepatan koneksi.</div>
+        <p class="table-note">Estimasi teoritis; waktu nyata dapat lebih lama karena overhead jaringan, kondisi sinyal, dan server.</p>
+      </div>
+    </section>
+
+    <section class="page" id="cable">
+      <div class="page-title"><div class="eyebrow red">INSTALLATION PLANNING</div><h1>Kalkulator Kabel</h1><p>Hitung kebutuhan kabel termasuk cadangan pemasangan.</p></div>
+      <div class="panel">
+        <div class="form-grid">
+          <div class="field"><label for="cableLength">Total panjang jalur (meter)</label><input id="cableLength" type="number" min="0" step="any" value="100"></div>
+          <div class="field"><label for="cableReserve">Cadangan kabel (%)</label><input id="cableReserve" type="number" min="0" max="1000" step="any" value="10"></div>
+          <div class="field"><label for="boxLength">Panjang per box (meter)</label><input id="boxLength" type="number" min="1" value="305"></div>
+        </div>
+        <button class="btn btn-primary" id="calcCable">Hitung kebutuhan kabel</button>
+        <div id="cableResult" class="result-grid"></div>
+      </div>
+    </section>
+
+    <section class="page" id="ipinfo">
+      <div class="page-title"><div class="eyebrow red">IP LOOKUP</div><h1>Informasi Alamat IP</h1><p>Periksa format dan kategori alamat IPv4 atau IPv6.</p></div>
+      <div class="panel">
+        <div class="field"><label for="infoIp">Alamat IPv4/IPv6</label><input id="infoIp" value="192.168.1.1" placeholder="Contoh: 192.168.1.1 atau 2001:db8::1"></div>
+        <button class="btn btn-primary" id="checkIp">Periksa alamat IP</button>
+        <div id="ipInfoResult" class="result-grid"></div>
+      </div>
+    </section>
+
+    <section class="page" id="convert">
+      <div class="page-title"><div class="eyebrow red">UNIT CONVERTER</div><h1>Konversi Satuan Data</h1><p>Konversi ukuran data digital dengan basis desimal.</p></div>
+      <div class="panel">
+        <div class="form-grid">
+          <div class="field"><label for="convertValue">Nilai</label><input id="convertValue" type="number" min="0" step="any" value="1"></div>
+          <div class="field"><label for="convertFrom">Dari</label><select id="convertFrom"><option>bit</option><option>Byte</option><option>KB</option><option>MB</option><option>GB</option><option>TB</option></select></div>
+          <div class="field"><label for="convertTo">Ke</label><select id="convertTo"><option>Byte</option><option>bit</option><option>KB</option><option>MB</option><option>GB</option><option>TB</option></select></div>
+        </div>
+        <button class="btn btn-primary" id="doConvert">Konversi satuan</button>
+        <div id="convertResult" class="highlight-result">1 Byte = 8 bit</div>
+        <p class="table-note">Menggunakan standar desimal: 1 KB = 1.000 Byte, 1 MB = 1.000 KB, dan seterusnya.</p>
+      </div>
+    </section>
+
+    <section class="page" id="informasi">
+      <div class="page-title"><div class="eyebrow red">INFORMASI</div><h1>Informasi</h1><p>Tentang website ini dan informasi lainnya.</p></div>
+      <iframe class="embed" src="informasi.html" title="Informasi" scrolling="no"></iframe>
+    </section>
+
+    <section class="page" id="tes">
+      <div class="page-title"><div class="eyebrow red">LATIHAN</div><h1>Tes</h1><p>Kerjakan soal, lalu periksa jawabanmu.</p></div>
+      <iframe class="embed" src="tes-ujian.html" title="Tes" scrolling="no"></iframe>
+    </section>
+
+    <section class="page" id="komentar">
+      <div class="page-title"><div class="eyebrow red">KOMUNITAS</div><h1>Komentar</h1><p>Tinggalkan komentar atau saran untuk website ini.</p></div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>Komentar (<span id="cCount">0</span>)</h2><p></p></div><span class="panel-tag"></span></div>
+        <div class="field"><label for="cName">Nama</label><input id="cName" maxlength="50" placeholder="Masukkan nama kamu"></div>
+        <div class="field" style="margin-top:14px"><label for="cText">Komentar</label><textarea id="cText" maxlength="1000" placeholder="Tulis komentar kamu di sini..."></textarea></div>
+        <div class="field" style="margin-top:14px"><label>Foto Profil (opsional)</label>
+          <label class="file-pick" for="cFile">🖼 <span id="cFileLabel">Pilih Foto Profil</span><input id="cFile" type="file" accept="image/*"></label>
+          <p class="hint">Ukuran file maksimal 5 MB</p></div>
+        <button class="btn btn-primary" id="cSend" style="width:100%">Kirim Komentar</button>
+        <div id="cMsg" class="error-msg"></div>
+        <div class="notice" id="cNote" hidden><b></b> <code></code> Semoga komentar anda membantu kami</div>
+        <div class="c-list" id="cList"></div>
+      </div>
+    </section>
+
+    <section class="page" id="settings">
+      <div class="page-title"><div class="eyebrow red">PENGATURAN</div><h1>Pengaturan</h1><p>Sesuaikan tampilan website.</p></div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>Mode tampilan</h2><p>Pilih mode gelap atau mode original (putih).</p></div></div>
+        <div class="theme-opts">
+          <label class="theme-opt"><input type="radio" name="theme" value="light" checked><span class="swatch" style="background:#fff"></span><b>Original (putih)</b></label>
+          <label class="theme-opt"><input type="radio" name="theme" value="dark"><span class="swatch" style="background:#0e1015"></span><b>Mode gelap</b></label>
+        </div>
+      </div>
+    </section>
+
+    <footer>NetCalc <span>•</span> Network Calculator Toolkit <span>•</span> Dibuat untuk belajar jaringan komputer</footer>
+  </main>
+  <div class="mobile-overlay" id="mobileOverlay"></div>
+</body>
+</html>

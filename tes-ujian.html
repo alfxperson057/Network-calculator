@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tes — NetCalc</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { padding: 0 0 12px; }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .stat small { display: block; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1.2px; }
+  .stat b { display: block; margin-top: 6px; font: 800 26px Manrope, sans-serif; color: var(--red); }
+  .q-no { color: var(--red); font-weight: 800; font-size: 11px; letter-spacing: 1px; }
+  .q-text { font-weight: 700; font-size: 14px; line-height: 1.55; margin: 6px 0 4px; }
+  .opt { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; margin-top: 8px; cursor: pointer; position: relative; line-height: 1.5; }
+  .opt input { position: absolute; opacity: 0; width: 0; min-height: 0; padding: 0; border: 0; }
+  .opt b { color: var(--muted); }
+  .opt.sel { border-color: var(--red); background: var(--red-soft); }
+  .opt.ok { border-color: #24ad70; background: #e9f8f0; color: #166a45; }
+  .opt.bad { border-color: #d33; background: #fdeaea; color: #a11; }
+  .key { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #e9f8f0; color: #166a45; font-size: 12px; line-height: 1.6; }
+  [data-theme="dark"] .opt.ok, [data-theme="dark"] .key { background: #12301f; color: #7fe0aa; }
+  [data-theme="dark"] .opt.bad { background: #3a1519; color: #ff9aa0; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+</style>
+</head>
+<body>
+
+<div class="stats">
+  <div class="stat"><small>NILAI</small><b id="sNilai">0</b></div>
+  <div class="stat"><small>JUMLAH SOAL</small><b id="sTotal">0</b></div>
+  <div class="stat"><small>SALAH</small><b id="sSalah">0</b></div>
+  <div class="stat"><small>BENAR</small><b id="sBenar">0</b></div>
+</div>
+
+<div id="quiz"></div>
+
+<div class="actions">
+  <button class="btn btn-primary" id="cek">Periksa jawaban</button>
+  <button class="btn btn-ghost" id="ulang" hidden>Ulangi tes</button>
+</div>
+
+<script>
+/* ===== DAFTAR SOAL — edit di sini untuk mengganti soal =====
+   tanya    : teks soal
+   pilihan  : daftar pilihan jawaban (bebas jumlahnya)
+   jawaban  : nomor pilihan yang benar, dimulai dari 0 (0 = A, 1 = B, dst.)
+   penjelasan : (opsional) alasan jawaban yang benar */
+const SOAL = [
+  { tanya: 'Berapa subnet mask untuk prefix /24?', pilihan: ['255.255.0.0', '255.255.255.0', '255.255.255.128', '255.0.0.0'], jawaban: 1, penjelasan: '/24 berarti 24 bit network: 255.255.255.0.' },
+  { tanya: 'Berapa jumlah usable host pada jaringan /26?', pilihan: ['30', '62', '64', '126'], jawaban: 1, penjelasan: '2^6 = 64 alamat, dikurangi network dan broadcast = 62 host.' },
+  { tanya: 'Manakah alamat IP private?', pilihan: ['172.32.0.1', '192.168.5.4', '11.0.0.1', '8.8.8.8'], jawaban: 1, penjelasan: 'Rentang private: 10.0.0.0/8, 172.16.0.0–172.31.255.255, dan 192.168.0.0/16.' },
+  { tanya: 'Bilangan biner 11000000 sama dengan desimal…', pilihan: ['128', '192', '224', '240'], jawaban: 1, penjelasan: '128 + 64 = 192.' },
+  { tanya: 'Berapa alamat broadcast dari 192.168.1.0/24?', pilihan: ['192.168.1.1', '192.168.1.254', '192.168.1.255', '192.168.0.255'], jawaban: 2, penjelasan: 'Broadcast adalah alamat terakhir pada subnet.' },
+  { tanya: 'Alamat 10.20.30.40 termasuk kelas…', pilihan: ['Class A', 'Class B', 'Class C', 'Class D'], jawaban: 0, penjelasan: 'Oktet pertama 1–126 termasuk Class A.' },
+  { tanya: 'File 10 MB dikirim dengan kecepatan 8 Mbps. Waktu teoritisnya?', pilihan: ['1 detik', '8 detik', '10 detik', '80 detik'], jawaban: 2, penjelasan: '10 MB = 80 Mb; 80 Mb ÷ 8 Mbps = 10 detik.' },
+  { tanya: 'VLSM adalah…', pilihan: ['Membagi jaringan menjadi subnet berukuran sama', 'Membagi jaringan menjadi subnet berukuran berbeda sesuai kebutuhan host', 'Menggabungkan beberapa kabel jaringan', 'Mengubah IP public menjadi private'], jawaban: 1, penjelasan: 'VLSM (Variable Length Subnet Mask) menyesuaikan ukuran subnet dengan jumlah host.' }
+];
+/* ===== akhir daftar soal ===== */
+
+const $ = id => document.getElementById(id);
+const huruf = i => String.fromCharCode(65 + i);
+let sudahCek = false;
+
+function setStats(n, tot, s, b) { $('sNilai').textContent = n; $('sTotal').textContent = tot; $('sSalah').textContent = s; $('sBenar').textContent = b; }
+
+function render() {
+  sudahCek = false;
+  $('quiz').innerHTML = SOAL.map((q, i) => `
+    <div class="panel" id="q${i}">
+      <div class="q-no">SOAL ${i + 1}</div>
+      <div class="q-text">${q.tanya}</div>
+      ${q.pilihan.map((p, j) => `<label class="opt"><input type="radio" name="q${i}" value="${j}"><b>${huruf(j)}.</b><span>${p}</span></label>`).join('')}
+      <div class="key" hidden></div>
+    </div>`).join('');
+  document.querySelectorAll('.opt input').forEach(r => r.addEventListener('change', () => {
+    if (sudahCek) return;
+    r.closest('.panel').querySelectorAll('.opt').forEach(o => o.classList.remove('sel'));
+    r.closest('.opt').classList.add('sel');
+  }));
+  $('ulang').hidden = true; $('cek').disabled = false;
+  setStats(0, SOAL.length, 0, 0);
+}
+
+$('cek').addEventListener('click', () => {
+  let benar = 0, salah = 0;
+  SOAL.forEach((q, i) => {
+    const box = $('q' + i), opts = [...box.querySelectorAll('.opt')], key = box.querySelector('.key');
+    const pilih = box.querySelector('input:checked'), p = pilih ? Number(pilih.value) : null;
+    opts.forEach(o => o.classList.remove('sel', 'ok', 'bad'));
+    box.querySelectorAll('input').forEach(r => r.disabled = true);
+    if (p === q.jawaban) { benar++; opts[p].classList.add('ok'); return; }
+    if (p !== null) { salah++; opts[p].classList.add('bad'); }
+    opts[q.jawaban].classList.add('ok');
+    key.hidden = false;
+    key.innerHTML = `<b>Kunci jawaban: ${huruf(q.jawaban)}. ${q.pilihan[q.jawaban]}</b>${q.penjelasan ? '<br>' + q.penjelasan : ''}${p === null ? '<br><i>Soal ini belum dijawab.</i>' : ''}`;
+  });
+  sudahCek = true;
+  setStats(Math.round(benar / SOAL.length * 100), SOAL.length, salah, benar);
+  $('cek').disabled = true; $('ulang').hidden = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (parent !== window) parent.postMessage({ type: 'scrollTop' }, '*');
+});
+
+$('ulang').addEventListener('click', () => { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); if (parent !== window) parent.postMessage({ type: 'scrollTop' }, '*'); });
+
+render();
+</script>
+<script src="embed.js"></script>
+</body>
+</html>
