@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tes — NetCalc</title>
+<title>Tes — NetCal</title>
 <link rel="stylesheet" href="style.css">
 <style>
   body { padding: 0 0 12px; }
@@ -43,21 +43,306 @@
 </div>
 
 <script>
+
+
 /* ===== DAFTAR SOAL — edit di sini untuk mengganti soal =====
    tanya    : teks soal
    pilihan  : daftar pilihan jawaban (bebas jumlahnya)
    jawaban  : nomor pilihan yang benar, dimulai dari 0 (0 = A, 1 = B, dst.)
    penjelasan : (opsional) alasan jawaban yang benar */
+
 const SOAL = [
-  { tanya: 'Berapa subnet mask untuk prefix /24?', pilihan: ['255.255.0.0', '255.255.255.0', '255.255.255.128', '255.0.0.0'], jawaban: 1, penjelasan: '/24 berarti 24 bit network: 255.255.255.0.' },
-  { tanya: 'Berapa jumlah usable host pada jaringan /26?', pilihan: ['30', '62', '64', '126'], jawaban: 1, penjelasan: '2^6 = 64 alamat, dikurangi network dan broadcast = 62 host.' },
-  { tanya: 'Manakah alamat IP private?', pilihan: ['172.32.0.1', '192.168.5.4', '11.0.0.1', '8.8.8.8'], jawaban: 1, penjelasan: 'Rentang private: 10.0.0.0/8, 172.16.0.0–172.31.255.255, dan 192.168.0.0/16.' },
-  { tanya: 'Bilangan biner 11000000 sama dengan desimal…', pilihan: ['128', '192', '224', '240'], jawaban: 1, penjelasan: '128 + 64 = 192.' },
-  { tanya: 'Berapa alamat broadcast dari 192.168.1.0/24?', pilihan: ['192.168.1.1', '192.168.1.254', '192.168.1.255', '192.168.0.255'], jawaban: 2, penjelasan: 'Broadcast adalah alamat terakhir pada subnet.' },
-  { tanya: 'Alamat 10.20.30.40 termasuk kelas…', pilihan: ['Class A', 'Class B', 'Class C', 'Class D'], jawaban: 0, penjelasan: 'Oktet pertama 1–126 termasuk Class A.' },
-  { tanya: 'File 10 MB dikirim dengan kecepatan 8 Mbps. Waktu teoritisnya?', pilihan: ['1 detik', '8 detik', '10 detik', '80 detik'], jawaban: 2, penjelasan: '10 MB = 80 Mb; 80 Mb ÷ 8 Mbps = 10 detik.' },
-  { tanya: 'VLSM adalah…', pilihan: ['Membagi jaringan menjadi subnet berukuran sama', 'Membagi jaringan menjadi subnet berukuran berbeda sesuai kebutuhan host', 'Menggabungkan beberapa kabel jaringan', 'Mengubah IP public menjadi private'], jawaban: 1, penjelasan: 'VLSM (Variable Length Subnet Mask) menyesuaikan ukuran subnet dengan jumlah host.' }
+  // ===== IP ADDRESS & SUBNETTING =====
+
+  {
+    tanya: '1. Berapa subnet mask untuk prefix /24?',
+    pilihan: ['255.255.0.0', '255.255.255.0', '255.255.255.128', '255.0.0.0'],
+    jawaban: 1,
+    penjelasan: 'Cara: Prefix /24 berarti 24 bit pertama bernilai 1. Biner mask menjadi 11111111.11111111.11111111.00000000. Jika dikonversi ke desimal hasilnya 255.255.255.0.'
+  },
+  {
+    tanya: '2. Berapa jumlah usable host pada jaringan /26?',
+    pilihan: ['30', '62', '64', '126'],
+    jawaban: 1,
+    penjelasan: 'Cara: Host bit = 32 - 26 = 6. Total IP = 2^6 = 64. Usable host = 64 - 2 = 62.'
+  },
+  {
+    tanya: '3. Manakah alamat IP private?',
+    pilihan: ['172.32.0.1', '192.168.5.4', '11.0.0.1', '8.8.8.8'],
+    jawaban: 1,
+    penjelasan: 'Cara: Rentang IP private adalah 10.0.0.0/8, 172.16.0.0 sampai 172.31.255.255, dan 192.168.0.0/16. Jadi 192.168.5.4 termasuk private.'
+  },
+  {
+    tanya: '4. Bilangan biner 11000000 sama dengan desimal berapa?',
+    pilihan: ['128', '192', '224', '240'],
+    jawaban: 1,
+    penjelasan: 'Cara: 11000000 = 128 + 64 + 0 + 0 + 0 + 0 + 0 + 0 = 192.'
+  },
+  {
+    tanya: '5. Berapa alamat broadcast dari 192.168.1.0/24?',
+    pilihan: ['192.168.1.1', '192.168.1.254', '192.168.1.255', '192.168.0.255'],
+    jawaban: 2,
+    penjelasan: 'Cara: Prefix /24 memiliki 256 alamat dalam satu subnet. Network adalah 192.168.1.0. Alamat terakhir adalah 192.168.1.255, yaitu broadcast.'
+  },
+  {
+    tanya: '6. Alamat 10.20.30.40 termasuk kelas IP berapa?',
+    pilihan: ['Class A', 'Class B', 'Class C', 'Class D'],
+    jawaban: 0,
+    penjelasan: 'Cara: Lihat oktet pertama, yaitu 10. Rentang Class A secara historis adalah 1 sampai 126. Jadi alamat tersebut termasuk Class A.'
+  },
+  {
+    tanya: '7. File 10 MB dikirim dengan kecepatan 8 Mbps. Berapa waktu transfer teoritisnya?',
+    pilihan: ['1 detik', '8 detik', '10 detik', '80 detik'],
+    jawaban: 2,
+    penjelasan: 'Cara: 1 Byte = 8 bit. Jadi 10 MB x 8 = 80 Mb. Waktu = 80 Mb / 8 Mbps = 10 detik.'
+  },
+  {
+    tanya: '8. Apa yang dimaksud dengan VLSM?',
+    pilihan: ['Membagi jaringan menjadi subnet berukuran sama', 'Membagi jaringan menjadi subnet berbeda sesuai kebutuhan host', 'Menggabungkan beberapa kabel jaringan', 'Mengubah IP public menjadi private'],
+    jawaban: 1,
+    penjelasan: 'VLSM (Variable Length Subnet Mask) memungkinkan penggunaan prefix berbeda dalam satu jaringan induk sehingga alokasi IP lebih efisien.'
+  },
+  {
+    tanya: '9. Berapa subnet mask dari prefix /25?',
+    pilihan: ['255.255.255.0', '255.255.255.128', '255.255.255.192', '255.255.255.224'],
+    jawaban: 1,
+    penjelasan: 'Cara: /25 berarti 25 bit bernilai 1. Oktet terakhir menjadi 10000000 dalam biner. Nilainya 128. Hasilnya 255.255.255.128.'
+  },
+  {
+    tanya: '10. Berapa total alamat IP pada prefix /27?',
+    pilihan: ['16', '30', '32', '64'],
+    jawaban: 2,
+    penjelasan: 'Cara: Host bit = 32 - 27 = 5. Total IP = 2^5 = 32 alamat.'
+  },
+  {
+    tanya: '11. Berapa usable host pada prefix /27?',
+    pilihan: ['14', '30', '32', '62'],
+    jawaban: 1,
+    penjelasan: 'Cara: Host bit = 5. Total IP = 2^5 = 32. Kurangi 2 alamat untuk network dan broadcast. Jadi usable host = 30.'
+  },
+  {
+    tanya: '12. Berapa usable host pada prefix /30?',
+    pilihan: ['1', '2', '4', '6'],
+    jawaban: 1,
+    penjelasan: 'Cara: Host bit = 32 - 30 = 2. Total IP = 2^2 = 4. Usable host = 4 - 2 = 2. Prefix /30 sering digunakan untuk koneksi point-to-point.'
+  },
+  {
+    tanya: '13. Berapa ukuran blok (block size) pada prefix /28?',
+    pilihan: ['8', '16', '32', '64'],
+    jawaban: 1,
+    penjelasan: 'Cara: Subnet mask /28 adalah 255.255.255.240. Block size = 256 - 240 = 16 alamat.'
+  },
+  {
+    tanya: '14. IP 192.168.1.70/26 memiliki network address berapa?',
+    pilihan: ['192.168.1.0', '192.168.1.64', '192.168.1.128', '192.168.1.192'],
+    jawaban: 1,
+    penjelasan: 'Cara: /26 memiliki block size 64. Rentang subnet adalah 0-63, 64-127, 128-191, dan 192-255. IP .70 berada pada rentang 64-127. Network address = 192.168.1.64.'
+  },
+  {
+    tanya: '15. Berapa broadcast dari jaringan 192.168.1.64/26?',
+    pilihan: ['192.168.1.63', '192.168.1.64', '192.168.1.126', '192.168.1.127'],
+    jawaban: 3,
+    penjelasan: 'Cara: Block size /26 adalah 64. Network dimulai dari .64. Alamat terakhir adalah 64 + 64 - 1 = 127. Jadi broadcast = 192.168.1.127.'
+  },
+  {
+    tanya: '16. Berapa first usable host pada jaringan 192.168.1.64/26?',
+    pilihan: ['192.168.1.64', '192.168.1.65', '192.168.1.126', '192.168.1.127'],
+    jawaban: 1,
+    penjelasan: 'Cara: First usable host adalah satu alamat setelah network address. Jadi 192.168.1.64 + 1 = 192.168.1.65.'
+  },
+  {
+    tanya: '17. Berapa last usable host pada jaringan 192.168.1.64/26?',
+    pilihan: ['192.168.1.64', '192.168.1.65', '192.168.1.126', '192.168.1.127'],
+    jawaban: 2,
+    penjelasan: 'Cara: Broadcast adalah 192.168.1.127. Last usable host adalah satu alamat sebelum broadcast, yaitu 192.168.1.126.'
+  },
+  {
+    tanya: '18. Berapa jumlah usable host pada jaringan /24?',
+    pilihan: ['128', '254', '256', '510'],
+    jawaban: 1,
+    penjelasan: 'Cara: Host bit = 32 - 24 = 8. Total IP = 2^8 = 256. Usable host = 256 - 2 = 254.'
+  },
+  {
+    tanya: '19. Pada prefix /24, berapa jumlah network bit?',
+    pilihan: ['8 bit', '16 bit', '24 bit', '32 bit'],
+    jawaban: 2,
+    penjelasan: 'Cara: Angka setelah tanda garis miring menunjukkan jumlah bit network. Jadi /24 memiliki 24 network bit.'
+  },
+  {
+    tanya: '20. Berapa wildcard mask untuk prefix /24?',
+    pilihan: ['255.255.255.0', '0.0.0.255', '0.0.255.255', '255.255.0.0'],
+    jawaban: 1,
+    penjelasan: 'Cara: Subnet mask /24 adalah 255.255.255.0. Wildcard mask diperoleh dengan 255 dikurangi setiap oktet subnet mask. Hasilnya 0.0.0.255.'
+  },
+
+  // ===== IPv4 & IPv6 =====
+
+  {
+    tanya: '21. Apakah 172.20.1.1 termasuk IP private?',
+    pilihan: ['Ya', 'Tidak', 'Termasuk multicast', 'Termasuk loopback'],
+    jawaban: 0,
+    penjelasan: 'Cara: Rentang private kelas B adalah 172.16.0.0 sampai 172.31.255.255. Oktet kedua 20 berada dalam rentang tersebut.'
+  },
+  {
+    tanya: '22. Apakah 172.32.0.1 termasuk IP private?',
+    pilihan: ['Ya, karena diawali 172', 'Tidak, karena di luar rentang private', 'Termasuk loopback', 'Termasuk multicast'],
+    jawaban: 1,
+    penjelasan: 'Cara: Rentang private 172 hanya dari 172.16.0.0 sampai 172.31.255.255. Angka 32 berada di luar rentang tersebut.'
+  },
+  {
+    tanya: '23. Alamat IP 127.0.0.1 digunakan untuk apa?',
+    pilihan: ['Gateway internet', 'Broadcast', 'Loopback', 'Multicast'],
+    jawaban: 2,
+    penjelasan: '127.0.0.1 merupakan alamat loopback IPv4. Alamat ini digunakan untuk menguji komunikasi jaringan pada komputer sendiri.'
+  },
+  {
+    tanya: '24. Rentang 169.254.x.x biasanya menunjukkan apa?',
+    pilihan: ['IP Public', 'APIPA / Link-local IPv4', 'Multicast', 'Loopback'],
+    jawaban: 1,
+    penjelasan: 'Cara: Rentang 169.254.0.0/16 digunakan untuk alamat IPv4 link-local atau APIPA. Biasanya muncul ketika perangkat tidak mendapatkan alamat dari DHCP.'
+  },
+  {
+    tanya: '25. Berapa nilai desimal dari biner 10101010?',
+    pilihan: ['160', '170', '180', '190'],
+    jawaban: 1,
+    penjelasan: 'Cara: 10101010 = 128 + 32 + 8 + 2 = 170.'
+  },
+  {
+    tanya: '26. Bagaimana bentuk biner 8 bit dari desimal 10?',
+    pilihan: ['00001010', '00001100', '00001001', '00001110'],
+    jawaban: 0,
+    penjelasan: 'Cara: 10 = 8 + 2. Posisi bit yang bernilai 8 dan 2 diisi 1. Hasil 8 bit adalah 00001010.'
+  },
+  {
+    tanya: '27. Berapa nilai desimal dari heksadesimal FF?',
+    pilihan: ['225', '240', '255', '256'],
+    jawaban: 2,
+    penjelasan: 'Cara: F bernilai 15. FF = (15 x 16) + 15 = 240 + 15 = 255.'
+  },
+  {
+    tanya: '28. Berapa nilai maksimum satu oktet IPv4?',
+    pilihan: ['128', '255', '256', '512'],
+    jawaban: 1,
+    penjelasan: 'Cara: Satu oktet terdiri dari 8 bit. Jumlah kemungkinan = 2^8 = 256. Karena dimulai dari 0, nilai maksimumnya adalah 255.'
+  },
+  {
+    tanya: '29. Berapa panjang alamat IPv6?',
+    pilihan: ['32 bit', '64 bit', '128 bit', '256 bit'],
+    jawaban: 2,
+    penjelasan: 'Alamat IPv6 memiliki panjang 128 bit, terdiri dari 8 kelompok heksadesimal yang masing-masing berukuran 16 bit.'
+  },
+  {
+    tanya: '30. Apa fungsi alamat IPv6 ::1?',
+    pilihan: ['Multicast', 'Loopback', 'Gateway', 'Broadcast'],
+    jawaban: 1,
+    penjelasan: 'Alamat ::1 adalah alamat loopback IPv6. Fungsinya untuk menguji komunikasi jaringan pada perangkat sendiri.'
+  },
+  {
+    tanya: '31. Prefix IPv6 yang digunakan untuk link-local adalah?',
+    pilihan: ['2000::/3', 'fe80::/10', 'fc00::/7', 'ff00::/8'],
+    jawaban: 1,
+    penjelasan: 'Cara: IPv6 link-local menggunakan rentang fe80::/10. Alamat ini digunakan untuk komunikasi pada link lokal.'
+  },
+
+  // ===== DASAR JARINGAN KOMPUTER =====
+
+  {
+    tanya: '32. Apa fungsi utama DNS?',
+    pilihan: ['Memberikan IP otomatis', 'Menerjemahkan nama domain menjadi alamat IP', 'Membagikan bandwidth', 'Menghubungkan kabel'],
+    jawaban: 1,
+    penjelasan: 'DNS (Domain Name System) menerjemahkan nama domain seperti google.com menjadi alamat IP agar perangkat dapat menemukan server tujuan.'
+  },
+  {
+    tanya: '33. Apa fungsi DHCP?',
+    pilihan: ['Memberikan konfigurasi IP secara otomatis', 'Mengubah kabel menjadi wireless', 'Menghapus alamat IP', 'Memblokir semua koneksi'],
+    jawaban: 0,
+    penjelasan: 'DHCP (Dynamic Host Configuration Protocol) memberikan konfigurasi jaringan otomatis, seperti IP address, subnet mask, gateway, dan DNS.'
+  },
+  {
+    tanya: '34. Apa fungsi default gateway?',
+    pilihan: ['Menyimpan file', 'Menghubungkan perangkat ke jaringan lain', 'Mengganti MAC address', 'Membuat kabel jaringan'],
+    jawaban: 1,
+    penjelasan: 'Default gateway merupakan alamat perangkat router yang digunakan untuk mengirim paket menuju jaringan di luar jaringan lokal.'
+  },
+  {
+    tanya: '35. Perangkat jaringan yang umumnya bekerja pada OSI Layer 2 adalah?',
+    pilihan: ['Router', 'Switch', 'Modem', 'Repeater'],
+    jawaban: 1,
+    penjelasan: 'Switch Layer 2 bekerja pada Data Link Layer dan meneruskan frame berdasarkan MAC address.'
+  },
+  {
+    tanya: '36. Apa fungsi utama router?',
+    pilihan: ['Menghubungkan jaringan yang berbeda', 'Mengubah teks menjadi biner', 'Menyimpan data komputer', 'Memperbesar ukuran file'],
+    jawaban: 0,
+    penjelasan: 'Router meneruskan paket data antarjaringan berdasarkan alamat IP dan tabel routing.'
+  },
+  {
+    tanya: '37. Berapa panjang maksimum standar satu segmen kabel Ethernet twisted-pair yang umum digunakan?',
+    pilihan: ['10 meter', '50 meter', '100 meter', '500 meter'],
+    jawaban: 2,
+    penjelasan: 'Standar umum Ethernet twisted-pair menggunakan panjang maksimum 100 meter untuk satu channel, termasuk patch cord sesuai ketentuan standar.'
+  },
+  {
+    tanya: '38. Kabel straight-through secara tradisional digunakan untuk menghubungkan perangkat apa?',
+    pilihan: ['PC ke PC', 'Switch ke switch', 'PC ke switch', 'Router ke router'],
+    jawaban: 2,
+    penjelasan: 'Cara: Pada aturan pengkabelan Ethernet tradisional, straight-through digunakan untuk perangkat berbeda jenis, misalnya komputer ke switch.'
+  },
+  {
+    tanya: '39. Kabel crossover secara tradisional digunakan untuk menghubungkan perangkat apa?',
+    pilihan: ['PC ke switch', 'PC ke PC', 'PC ke printer USB', 'Laptop ke charger'],
+    jawaban: 1,
+    penjelasan: 'Cara: Kabel crossover secara tradisional digunakan untuk perangkat sejenis, misalnya PC ke PC atau switch ke switch. Perangkat modern sering mendukung Auto MDI-X.'
+  },
+  {
+    tanya: '40. Apa nama konektor yang umum digunakan pada kabel UTP Ethernet?',
+    pilihan: ['USB Type-C', 'RJ45 (8P8C)', 'HDMI', 'VGA'],
+    jawaban: 1,
+    penjelasan: 'Kabel Ethernet twisted-pair umumnya menggunakan konektor modular 8P8C yang dikenal luas sebagai RJ45.'
+  },
+
+  // ===== BANDWIDTH & PERHITUNGAN DATA =====
+
+  {
+    tanya: '41. Satuan yang umum digunakan untuk mengukur kecepatan jaringan adalah?',
+    pilihan: ['MB', 'GB', 'Mbps', 'Meter'],
+    jawaban: 2,
+    penjelasan: 'Mbps adalah Megabit per second, yaitu satuan kecepatan transfer data per detik. Perhatikan bahwa Mbps berbeda dengan MB/s.'
+  },
+  {
+    tanya: '42. Kecepatan 100 Mbps setara dengan berapa MB/s secara teoritis?',
+    pilihan: ['8 MB/s', '10 MB/s', '12,5 MB/s', '100 MB/s'],
+    jawaban: 2,
+    penjelasan: 'Cara: 1 Byte = 8 bit. Jadi 100 Mbps / 8 = 12,5 MB/s.'
+  },
+  {
+    tanya: '43. Berapa waktu teoritis untuk mengunduh file 2 GB dengan kecepatan 100 Mbps?',
+    pilihan: ['16 detik', '80 detik', '160 detik', '800 detik'],
+    jawaban: 2,
+    penjelasan: 'Cara: 2 GB = 2.000 MB. Ubah ke megabit: 2.000 x 8 = 16.000 Mb. Waktu = 16.000 / 100 = 160 detik atau 2 menit 40 detik.'
+  },
+
+  // ===== VLSM =====
+
+  {
+    tanya: '44. Dalam perhitungan VLSM, kebutuhan host sebaiknya diurutkan bagaimana?',
+    pilihan: ['Dari kebutuhan host terkecil ke terbesar', 'Dari kebutuhan host terbesar ke terkecil', 'Secara acak', 'Berdasarkan alamat broadcast'],
+    jawaban: 1,
+    penjelasan: 'Cara: Urutkan kebutuhan host dari yang terbesar ke terkecil. Alokasikan subnet terbesar terlebih dahulu agar pembagian alamat lebih efisien dan mengurangi risiko kehabisan alamat.'
+  },
+  {
+    tanya: '45. Sebuah jaringan /24 dibagi menjadi subnet /26. Berapa jumlah subnet yang dihasilkan?',
+    pilihan: ['2 subnet', '4 subnet', '8 subnet', '16 subnet'],
+    jawaban: 1,
+    penjelasan: 'Cara: Bit subnet yang dipinjam = 26 - 24 = 2 bit. Jumlah subnet = 2^2 = 4 subnet.'
+  }
 ];
+
+
+
+
+
+
 /* ===== akhir daftar soal ===== */
 
 const $ = id => document.getElementById(id);
