@@ -217,18 +217,76 @@ function calcVlsm() {
 }
 $('calcVlsm').addEventListener('click', calcVlsm);
 
-$('calcBandwidth').addEventListener('click', () => {
-  const size = Number($('fileSize').value), speed = Number($('netSpeed').value);
-  const fileFactor = { KB: 1e3, MB: 1e6, GB: 1e9 }[$('fileUnit').value];
-  const speedFactor = { Kbps: 1e3, Mbps: 1e6, Gbps: 1e9 }[$('speedUnit').value];
-  if (!Number.isFinite(size) || size <= 0 || !Number.isFinite(speed) || speed <= 0) { $('bandwidthResult').textContent = 'Ukuran file dan kecepatan harus lebih dari 0.'; return; }
-  const seconds = (size * fileFactor * 8) / speedFactor;
+//bandwidth//
+
+
+// ===== KALKULATOR BANDWIDTH =====
+
+function calcBandwidth() {
+  const size = Number($('fileSize').value);
+  const speed = Number($('netSpeed').value);
+
+  const fileFactor = {
+    KB: 1e3,
+    MB: 1e6,
+    GB: 1e9
+  }[$('fileUnit').value];
+
+  const speedFactor = {
+    Kbps: 1e3,
+    Mbps: 1e6,
+    Gbps: 1e9
+  }[$('speedUnit').value];
+
+  if (
+    !Number.isFinite(size) || size <= 0 ||
+    !Number.isFinite(speed) || speed <= 0
+  ) {
+    $('bandwidthResult').textContent =
+      'Ukuran file dan kecepatan harus lebih dari 0.';
+    return;
+  }
+
+  // Rumus waktu transfer yang benar
+  const seconds = (size * fileFactor * 8) /
+                  (speed * speedFactor);
+
   let human;
-  if (seconds < 60) human = `${seconds.toFixed(2)} detik`;
-  else if (seconds < 3600) human = `${(seconds/60).toFixed(2)} menit`;
-  else human = `${(seconds/3600).toFixed(2)} jam`;
-  $('bandwidthResult').innerHTML = `Estimasi waktu transfer: <b>${human}</b><br><small>Kecepatan teoritis tanpa memperhitungkan overhead jaringan.</small>`;
+
+  if (seconds < 60) {
+    human = `${seconds.toFixed(2)} detik`;
+  } else if (seconds < 3600) {
+    human = `${(seconds / 60).toFixed(2)} menit`;
+  } else {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    human = `${hours} jam ${minutes} menit`;
+  }
+
+  $('bandwidthResult').innerHTML =
+    `Estimasi waktu transfer: <b>${human}</b>
+    <br><small>Kecepatan teoritis tanpa memperhitungkan overhead jaringan.</small>`;
+}
+
+// Tombol hitung
+$('calcBandwidth').addEventListener('click', calcBandwidth);
+
+// Perbarui otomatis ketika angka berubah
+['fileSize', 'netSpeed'].forEach(id => {
+  $(id).addEventListener('input', calcBandwidth);
 });
+
+// Perbarui otomatis ketika satuan berubah
+['fileUnit', 'speedUnit'].forEach(id => {
+  $(id).addEventListener('change', calcBandwidth);
+});
+
+// Hitung saat halaman pertama dibuka
+calcBandwidth();
+
+
+
+
 
 $('calcCable').addEventListener('click', () => {
   const length = Number($('cableLength').value), reserve = Number($('cableReserve').value), box = Number($('boxLength').value);
@@ -288,7 +346,7 @@ $('calcToggle').addEventListener('click', () => {
 
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
-  try { localStorage.setItem('netcalc-theme', t); } catch (e) {}
+  try { localStorage.setItem('netcal-theme', t); } catch (e) {}
   document.querySelectorAll('iframe.embed').forEach(f => f.contentWindow && f.contentWindow.postMessage({ type: 'theme', theme: t }, '*'));
 }
 document.querySelectorAll('input[name="theme"]').forEach(r => { r.checked = r.value === (document.documentElement.dataset.theme || 'light'); r.addEventListener('change', () => applyTheme(r.value)); });
@@ -302,7 +360,7 @@ window.addEventListener('message', e => {
 // ---- Komentar ----
 // Isi dengan URL Web App Google Apps Script (lihat apps-script.gs). Kosong = mode demo (localStorage).
 const COMMENT_API = 'https://script.google.com/macros/s/AKfycbxhUdfhPqFqEOzBcfP689Tnkp0ap4RC5M6_zrhJL8UM9I-P0rc8Vk4hNsMVzXZc7l0crQ/exec';
-const CKEY = 'netcalc-comments';
+const CKEY = 'netcal-comments';
 let cFoto = '';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 function ago(t) {
