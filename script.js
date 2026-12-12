@@ -27,6 +27,9 @@ function ipToInt(o) { return (((o[0] * 256 + o[1]) * 256 + o[2]) * 256 + o[3]) >
 function intToIp(n) { return [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.'); }
 function maskFromPrefix(p) { return p === 0 ? 0 : (0xffffffff << (32 - p)) >>> 0; }
 function ipBinary(o) { return o.map(n => n.toString(2).padStart(8, '0')).join('.'); }
+// input kosong = tidak valid (bukan dianggap 0)
+function num(id) { const v = $(id).value.trim(); return v === '' ? NaN : Number(v); }
+const fmt2 = n => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 function setError(id, msg) { $(id).textContent = msg || ''; }
 function resultCards(target, items) {
   $(target).innerHTML = items.map(([label, value]) => `<div class="result-item"><small>${label}</small><b>${value}</b></div>`).join('');
@@ -35,7 +38,7 @@ function calcSubnet4() {
   setError('subError', '');
   try {
     const octets = parseIPv4($('subIp').value);
-    const p = Number($('subPrefix').value);
+    const p = num('subPrefix');
     if (!Number.isInteger(p) || p < 0 || p > 32) throw new Error('Prefix harus berupa bilangan bulat dari 0 sampai 32.');
     const ip = ipToInt(octets), mask = maskFromPrefix(p), network = (ip & mask) >>> 0;
     const total = 2 ** (32 - p), broadcast = (network + total - 1) >>> 0;
@@ -44,7 +47,7 @@ function calcSubnet4() {
     const last = p <= 30 ? broadcast - 1 : broadcast;
     const maskIp = intToIp(mask), wildcard = intToIp((~mask) >>> 0);
     resultCards('subResults', [
-      ['Network address', intToIp(network)], ['Subnet mask', maskIp], ['Broadcast address', intToIp(broadcast)],
+      ['Network address', intToIp(network)], ['Subnet mask', maskIp], ['Broadcast address', p <= 30 ? intToIp(broadcast) : 'Tidak ada'],
       ['First usable IP', intToIp(first)], ['Last usable IP', intToIp(last)], ['Total alamat IP', total.toLocaleString('id-ID')],
       ['Usable host', usable.toLocaleString('id-ID')], ['Wildcard mask', wildcard], ['Network bits', `${p} bit`],
       ['Host bits', `${32-p} bit`], ['Rentang alamat', `${intToIp(network)} – ${intToIp(broadcast)}`], ['IP dalam biner', ipBinary(octets)]
@@ -95,7 +98,7 @@ function ipv6Type(n) {
 function calcSubnet6() {
   setError('subError', '');
   try {
-    const ip = parseIPv6($('subIp').value), p = Number($('subPrefix').value);
+    const ip = parseIPv6($('subIp').value), p = num('subPrefix');
     if (!Number.isInteger(p) || p < 0 || p > 128) throw new Error('Prefix IPv6 harus berupa bilangan bulat dari 0 sampai 128.');
     const hostMask = (1n << BigInt(128 - p)) - 1n, all = (1n << 128n) - 1n;
     const network = ip & (all ^ hostMask), last = network | hostMask, fmt = n => n.toLocaleString('id-ID');
@@ -127,7 +130,7 @@ function prefixRows() {
   for (let p = 0; p <= 32; p++) {
     const total = 2 ** (32-p), usable = p <= 30 ? Math.max(total-2, 0) : p === 31 ? 2 : 1;
     const row = { p, mask: prefixMask(p), total, usable };
-    const line = `/${p} ${row.mask} ${total} ${usable}`.toLowerCase();
+    const line = `/${p} ${row.mask} ${total} ${usable} ${total.toLocaleString('id-ID')} ${usable.toLocaleString('id-ID')}`.toLowerCase();
     if (!q || line.includes(q)) rows.push(row);
   }
   $('prefixBody').innerHTML = rows.map(r => `<tr><td>/${r.p}</td><td>${r.mask}</td><td>${r.total.toLocaleString('id-ID')}</td><td>${r.usable.toLocaleString('id-ID')}</td></tr>`).join('') || '<tr><td colspan="4">Data tidak ditemukan.</td></tr>';
@@ -188,17 +191,19 @@ function calcVlsm() {
   setError('vlsmError', ''); $('vlsmTable').innerHTML = '';
   try {
     const octets = parseIPv4($('vlsmNetwork').value);
-    const parentPrefix = Number($('vlsmPrefix').value);
+    const parentPrefix = num('vlsmPrefix');
     if (!Number.isInteger(parentPrefix) || parentPrefix < 0 || parentPrefix > 32) throw new Error('Prefix utama harus 0 sampai 32.');
     const parentMask = maskFromPrefix(parentPrefix);
     const parentNetwork = (ipToInt(octets) & parentMask) >>> 0;
     const parentSize = 2 ** (32-parentPrefix);
-    const raw = $('vlsmHosts').value.split(',').map(s => Number(s.trim()));
+    const raw = $('vlsmHosts').value.split(',').map(s => s.trim()).filter(Boolean).map(s => /^\d+$/.test(s) ? Number(s) : NaN);
     if (!raw.length || raw.some(n => !Number.isInteger(n) || n < 1)) throw new Error('Kebutuhan host harus berupa angka bulat lebih dari 0, pisahkan dengan koma.');
     const needs = raw.sort((a,b) => b-a).map(hosts => {
-      let prefix = 32;
-      while (prefix > 0 && (2 ** (32-prefix) - (prefix <= 30 ? 2 : 0)) < hosts) prefix--;
+      // subnet LAN paling kecil /30: rumus 2^h - 2 >= kebutuhan host
+      let prefix = 30;
+      while (prefix > 0 && 2 ** (32-prefix) - 2 < hosts) prefix--;
       const size = 2 ** (32-prefix);
+      if (size - 2 < hosts) throw new Error('Kebutuhan host melebihi kapasitas IPv4.');
       return { hosts, prefix, size };
     });
     let cursor = parentNetwork;
@@ -207,15 +212,16 @@ function calcVlsm() {
       cursor = Math.ceil(cursor / item.size) * item.size;
       if (cursor + item.size > parentNetwork + parentSize) throw new Error(`Alamat pada jaringan utama /${parentPrefix} tidak cukup untuk semua kebutuhan host.`);
       const network = cursor, broadcast = cursor + item.size - 1;
-      const first = item.prefix <= 30 ? network + 1 : network;
-      const last = item.prefix <= 30 ? broadcast - 1 : broadcast;
+      const first = network + 1, last = broadcast - 1;
       rows.push(`<tr><td>${item.hosts}</td><td>/${item.prefix}</td><td>${intToIp(network)}</td><td>${intToIp(first)}</td><td>${intToIp(last)}</td><td>${intToIp(broadcast)}</td><td>${item.size}</td></tr>`);
       cursor += item.size;
     }
-    $('vlsmTable').innerHTML = `<table><thead><tr><th>Host diminta</th><th>Prefix</th><th>Network</th><th>First host</th><th>Last host</th><th>Broadcast</th><th>Total IP</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    $('vlsmTable').innerHTML = `<table><thead><tr><th>Host diminta</th><th>Prefix</th><th>Network</th><th>First host</th><th>Last host</th><th>Broadcast</th><th>Total IP</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+      + (parentNetwork !== ipToInt(octets) ? `<p class="table-note"><span>Network utama disesuaikan menjadi:</span> ${intToIp(parentNetwork)}/${parentPrefix}</p>` : '');
   } catch (e) { setError('vlsmError', e.message); }
 }
 $('calcVlsm').addEventListener('click', calcVlsm);
+['vlsmNetwork', 'vlsmPrefix', 'vlsmHosts'].forEach(id => $(id).addEventListener('input', calcVlsm));
 
 //bandwidth//
 
@@ -251,16 +257,18 @@ function calcBandwidth() {
   const seconds = (size * fileFactor * 8) /
                   (speed * speedFactor);
 
+  // satuan dipilih setelah pembulatan, agar tidak muncul "60 detik" / "60 menit"
+  const dec = n => n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   let human;
-
-  if (seconds < 60) {
-    human = `${seconds.toFixed(2)} detik`;
-  } else if (seconds < 3600) {
-    human = `${(seconds / 60).toFixed(2)} menit`;
+  if (seconds < 0.005) {
+    human = '< 0,01 detik';
+  } else if (Math.round(seconds * 100) < 6000) {
+    human = `${dec(seconds)} detik`;
+  } else if (Math.round(seconds / 60 * 100) < 6000) {
+    human = `${dec(seconds / 60)} menit`;
   } else {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    human = `${hours} jam ${minutes} menit`;
+    const total = Math.round(seconds / 60);
+    human = `${Math.floor(total / 60).toLocaleString('id-ID')} jam ${total % 60} menit`;
   }
 
   $('bandwidthResult').innerHTML =
@@ -288,23 +296,31 @@ calcBandwidth();
 
 
 
-$('calcCable').addEventListener('click', () => {
-  const length = Number($('cableLength').value), reserve = Number($('cableReserve').value), box = Number($('boxLength').value);
+function calcCable() {
+  const length = num('cableLength'), reserve = num('cableReserve'), box = num('boxLength');
   if (![length, reserve, box].every(Number.isFinite) || length < 0 || reserve < 0 || reserve > 1000 || box <= 0) { $('cableResult').innerHTML = '<div class="error-msg">Periksa input. Panjang dan cadangan tidak boleh negatif; panjang box harus lebih dari 0.</div>'; return; }
-  const total = length * (1 + reserve/100), boxes = Math.ceil(total/box);
-  resultCards('cableResult', [['Panjang jalur', `${length.toFixed(2)} m`], ['Cadangan', `${(total-length).toFixed(2)} m`], ['Total kebutuhan', `${total.toFixed(2)} m`], ['Panjang per box', `${box} m`], ['Jumlah box', `${boxes} box`], ['Sisa perkiraan', `${(boxes*box-total).toFixed(2)} m`]]);
-});
+  // dibulatkan 6 desimal supaya 100 m + 10% = 110 m, bukan 110,00000000000001
+  const total = Math.round(length * (100 + reserve) / 100 * 1e6) / 1e6, boxes = Math.ceil(total / box - 1e-9);
+  resultCards('cableResult', [['Panjang jalur', `${fmt2(length)} m`], ['Cadangan', `${fmt2(total - length)} m`], ['Total kebutuhan', `${fmt2(total)} m`], ['Panjang per box', `${fmt2(box)} m`], ['Jumlah box', `${boxes} box`], ['Sisa perkiraan', `${fmt2(Math.max(boxes * box - total, 0))} m`]]);
+}
+$('calcCable').addEventListener('click', calcCable);
+['cableLength', 'cableReserve', 'boxLength'].forEach(id => $(id).addEventListener('input', calcCable));
 
 function checkIp4() {
   try {
     const o = parseIPv4($('infoIp').value), first = o[0];
     let type = 'Public / bukan rentang private standar';
     if (first === 10 || (first === 172 && o[1] >= 16 && o[1] <= 31) || (first === 192 && o[1] === 168)) type = 'Private';
+    if (first === 100 && o[1] >= 64 && o[1] <= 127) type = 'Shared / CGNAT';
+    const net24 = o.slice(0, 3).join('.');
+    if (['192.0.2', '198.51.100', '203.0.113'].includes(net24)) type = 'Dokumentasi';
+    if (first === 198 && (o[1] === 18 || o[1] === 19)) type = 'Benchmarking';
     if (first === 127) type = 'Loopback';
     if (first === 169 && o[1] === 254) type = 'Link-local';
     if (first >= 224 && first <= 239) type = 'Multicast';
     if (first === 0) type = 'Current network / reserved';
     if (first >= 240) type = 'Reserved / experimental';
+    if (o.join('.') === '255.255.255.255') type = 'Broadcast terbatas';
     const klass = first < 128 ? 'A' : first < 192 ? 'B' : first < 224 ? 'C' : first < 240 ? 'D' : 'E';
     resultCards('ipInfoResult', [['Alamat IP', o.join('.')], ['Format', 'IPv4 valid'], ['Kategori', type], ['Kelas historis', `Class ${klass}`], ['Biner', ipBinary(o)], ['Oktet pertama', first]]);
   } catch (e) { $('ipInfoResult').innerHTML = `<div class="error-msg">${e.message}</div>`; }
@@ -318,15 +334,20 @@ function checkIp6() {
 }
 function checkIp() { if (String($('infoIp').value).includes(':')) checkIp6(); else checkIp4(); }
 $('checkIp').addEventListener('click', checkIp);
+$('infoIp').addEventListener('input', checkIp);
+['subIp', 'subPrefix'].forEach(id => $(id).addEventListener('input', calcSubnet));
 $('infoIp').addEventListener('keydown', e => { if (e.key === 'Enter') checkIp(); });
 
 const unitBytes = { bit: 1/8, Byte: 1, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12 };
-$('doConvert').addEventListener('click', () => {
-  const value = Number($('convertValue').value), from = $('convertFrom').value, to = $('convertTo').value;
+function convertUnit() {
+  const value = num('convertValue'), from = $('convertFrom').value, to = $('convertTo').value;
   if (!Number.isFinite(value) || value < 0) { $('convertResult').textContent = 'Masukkan angka nol atau lebih.'; return; }
   const result = value * unitBytes[from] / unitBytes[to];
-  $('convertResult').textContent = `${value.toLocaleString('id-ID')} ${from} = ${result.toLocaleString('id-ID', { maximumFractionDigits: 8 })} ${to}`;
-});
+  const f = n => n.toLocaleString('id-ID', { maximumSignificantDigits: 15 });
+  $('convertResult').textContent = `${f(value)} ${from} = ${f(result)} ${to}`;
+}
+$('doConvert').addEventListener('click', convertUnit);
+['convertValue', 'convertFrom', 'convertTo'].forEach(id => $(id).addEventListener('input', convertUnit));
 
 // Initial values
 calcSubnet();
@@ -430,11 +451,11 @@ loadComments();
   const tr = s => (window.Bahasa ? Bahasa.t(s) : s);
   const h = document.getElementById('heroTitle');
   let timer;
-  function ketikHero() {
+  function ketikHero(ulang) {
     if (!h) return;
     clearTimeout(timer);
     const hero = h.closest('.hero'), baris = BARIS.map(tr);
-    h.classList.remove('done'); hero.classList.remove('done');
+    h.classList.remove('done'); if (!ulang) hero.classList.remove('done', 'show');   // ulang = true: paragraf & tombol tetap tampil
     h.setAttribute('aria-label', baris.join(' ')); h.textContent = '';
     const bagian = baris.map((t, i) => {
       const w = document.createElement(i ? 'em' : 'span'); w.setAttribute('aria-hidden', 'true');
@@ -445,19 +466,26 @@ loadComments();
     });
     if (kurangGerak) { bagian.forEach(p => { p.a.textContent = p.t; p.b.textContent = ''; }); return; }
     hero.classList.add('fx');
+    // paragraf & tombol langsung muncul (animasi fade-in), tanpa menunggu ketikan judul selesai
+    if (!ulang) requestAnimationFrame(() => requestAnimationFrame(() => hero.classList.add('show', 'done')));
     let i = 0, n = 0;
     (function ketik() {
       const p = bagian[i];
       if (n < p.t.length) { n++; p.a.textContent = p.t.slice(0, n); p.b.textContent = p.t.slice(n); timer = setTimeout(ketik, 55); }
       else if (i < bagian.length - 1) { p.a.style.boxShadow = 'none'; p.a.style.animation = 'none'; i++; n = 0; timer = setTimeout(ketik, 300); }
-      else timer = setTimeout(() => { h.classList.add('done'); hero.classList.add('done'); }, 300);
+      else {
+        // selesai mengetik: garis kursor TETAP ada & berkedip 7 kali, lalu mengetik ulang dari awal
+        p.a.style.animation = 'none'; void p.a.offsetWidth;
+        p.a.style.animation = 'caret .8s steps(1) 7';
+        timer = setTimeout(() => { if (document.getElementById('dashboard').classList.contains('active')) ketikHero(true); }, 7 * 800);
+      }
     })();
   }
   if (h) {
     timer = setTimeout(ketikHero, 250);
     new MutationObserver(() => { if (document.getElementById('dashboard').classList.contains('active')) ketikHero(); })
       .observe(document.getElementById('dashboard'), { attributes: true, attributeFilter: ['class'] });
-    document.addEventListener('bahasa', ketikHero);
+    document.addEventListener('bahasa', () => ketikHero());
   }
 
   /* --- background jaringan (titik & garis) --- */
