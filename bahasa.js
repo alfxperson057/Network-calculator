@@ -7,6 +7,7 @@
 
   var KAMUS = {
     en: {
+      'Tidak ada': 'None', 'Dokumentasi': 'Documentation', 'Broadcast terbatas': 'Limited broadcast', 'Network utama disesuaikan menjadi:': 'Main network adjusted to:', 'Kebutuhan host melebihi kapasitas IPv4.': 'Host requirement exceeds IPv4 capacity.',
       'MENU UTAMA': 'MAIN MENU', 'Kalkulator Jaringan': 'Network Calculators', 'Tabel Prefix': 'Prefix Table', 'Biner, Desimal & Dll': 'Binary, Decimal & More', 'Kabel Jaringan': 'Network Cable', 'Informasi IP': 'IP Information', 'Konversi Satuan': 'Unit Conversion', 'Informasi': 'Information', 'Tes': 'Test', 'Komentar': 'Comments', 'Pengaturan': 'Settings',
       'Hitung jaringan.': 'Calculate networks.', 'Lebih cepat & tepat.': 'Faster & more accurate.',
       'Kumpulan alat bantu perhitungan jaringan komputer dalam satu tempat. Praktis untuk belajar TKJ dan kebutuhan administrasi jaringan.': 'A collection of computer network calculation tools in one place. Handy for learning networking and for network administration.',
